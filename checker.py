@@ -16,6 +16,7 @@ CHANNEL = "abhayclass102027"           # t.me/abhayclass102027
 TZ = ZoneInfo("Asia/Kolkata")
 MIN_GAP_MIN = 6
 MAX_GAP_MIN = 12
+PDF_LOOKBACK = 3   # PDF se pehle ke itne messages tak video dhoondhna
 # ----------------------------
 
 API_ID = int(os.environ["TELEGRAM_API_ID"])
@@ -35,6 +36,12 @@ state_ref = (
     .document("checker")
 )
 
+videos_col = (
+    db.collection("profiles")
+    .document(PROFILE_ID)
+    .collection("videos")
+)
+
 
 def get_state():
     doc = state_ref.get()
@@ -46,8 +53,6 @@ def set_state(data):
 
 
 # ---------- Subject guessing (fixed weekly schedule) ----------
-# Mon-Thu: 7:30-7:45pm slot1, 10:45-11:00pm slot2
-# Fri-Sat: 7:30-7:45pm slot1, 10:45-11:00pm slot2 (different subjects)
 SCHEDULE = {
     "Monday":    {"slot1": "SST", "slot2": "Maths"},
     "Tuesday":   {"slot1": "SST", "slot2": "Maths"},
@@ -82,6 +87,31 @@ def is_video_message(msg):
     return False
 
 
+def is_pdf_message(msg):
+    if not msg.document or not msg.file:
+        return False
+    mime = (msg.file.mime_type or "").lower()
+    name = (msg.file.name or "").lower()
+    return mime == "application/pdf" or name.endswith(".pdf")
+
+
+def attach_pdf_to_video(pdf_msg):
+    """PDF ke just upar wali video dhoondh ke uske saath PDF ka msg id jodta hai."""
+    for offset in range(1, PDF_LOOKBACK + 1):
+        vid_id = pdf_msg.id - offset
+        if vid_id <= 0:
+            break
+        ref = videos_col.document(str(vid_id))
+        snap = ref.get()
+        if snap.exists:
+            data = snap.to_dict() or {}
+            if data.get("pdfMsgId"):
+                return False  # is video ko pehle se PDF mil chuki hai
+            ref.set({"pdfMsgId": pdf_msg.id}, merge=True)
+            return True
+    return False
+
+
 def schedule_next_check(state):
     gap_minutes = random.uniform(MIN_GAP_MIN, MAX_GAP_MIN)
     next_check = datetime.now(TZ) + timedelta(minutes=gap_minutes)
@@ -109,10 +139,16 @@ def main():
 
         new_last_id = last_id
         added = 0
+        pdfs_linked = 0
 
         for msg in messages:
             if msg.id > new_last_id:
                 new_last_id = msg.id
+
+            if is_pdf_message(msg):
+                if attach_pdf_to_video(msg):
+                    pdfs_linked += 1
+                continue
 
             if not is_video_message(msg):
                 continue
@@ -131,16 +167,17 @@ def main():
                 "watched": False,
             }
 
-            db.collection("profiles").document(PROFILE_ID).collection(
-                "videos"
-            ).document(str(msg.id)).set(video_doc)
+            videos_col.document(str(msg.id)).set(video_doc)
             added += 1
 
         state["lastMessageId"] = new_last_id
         state["lastCheckedAt"] = now.isoformat()
         schedule_next_check(state)
 
-        print(f"Checked Telegram. Added {added} new video(s). last_id={new_last_id}")
+        print(
+            f"Checked Telegram. Added {added} new video(s), "
+            f"linked {pdfs_linked} PDF(s). last_id={new_last_id}"
+        )
 
 
 if __name__ == "__main__":

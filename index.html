@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Study Player by Kartik</title>
+<style>
+  :root {
+    --navy: #0e1f5b;
+    --muted: #5b6896;
+    --blue: #2f6bea;
+    --pdf: #e8590c;
+    --white: #ffffff;
+    --pill: #e3e8f4;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: Roboto, "Segoe UI", system-ui, Arial, sans-serif;
+    color: var(--navy);
+    background: linear-gradient(165deg, #f2f7ff 0%, #e4edff 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; color: inherit; }
+  button:focus-visible, .tile:focus-visible { outline: 4px solid var(--blue); outline-offset: 3px; }
+
+  .wrap { max-width: 900px; margin: 0 auto; padding: 22px 18px 60px; }
+
+  /* ---------- Code screen ---------- */
+  .code-wrap { max-width: 520px; margin: 0 auto; padding: 56px 18px 40px; text-align: center; }
+  .brand { display: flex; align-items: center; justify-content: center; gap: 16px; text-align: left; }
+  .brand svg { width: 78px; height: 78px; flex-shrink: 0; }
+  .brand h1 { margin: 0; font-size: 1.9rem; line-height: 1.1; font-weight: 800; }
+  .brand p { margin: 4px 0 0; font-size: 1.15rem; font-weight: 600; }
+  .slots {
+    margin: 44px auto 0; background: var(--white); border: 4px solid var(--blue);
+    border-radius: 40px; padding: 38px 30px 30px; display: grid;
+    grid-template-columns: repeat(6, 1fr); gap: 12px;
+    box-shadow: 0 0 0 10px rgba(47,107,234,0.14);
+  }
+  .slot { height: 62px; display: flex; align-items: flex-end; justify-content: center; font-size: 2.4rem; font-weight: 800; border-bottom: 8px solid #c7d6f8; border-radius: 4px; }
+  .slot.on { border-bottom-color: var(--blue); }
+  .hint { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 34px; font-size: 1.3rem; font-weight: 700; }
+  .hint svg { width: 30px; height: 30px; }
+  .pill { display: inline-block; margin-top: 20px; background: var(--pill); color: var(--muted); font-weight: 600; font-size: 1.1rem; padding: 14px 28px; border-radius: 30px; }
+  .err { color: #c0261b; font-weight: 700; min-height: 28px; margin-top: 14px; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 22px; }
+  .key {
+    background: var(--white); border-radius: 26px; height: 78px; font-size: 2.3rem; font-weight: 800;
+    color: var(--navy); box-shadow: 0 6px 16px rgba(14,31,91,0.07); display: flex; align-items: center; justify-content: center;
+  }
+  .key:active { background: #eaf0ff; }
+  .key svg { width: 38px; height: 38px; }
+
+  /* ---------- Home ---------- */
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .top .brand { justify-content: flex-start; gap: 12px; }
+  .top .brand svg { width: 54px; height: 54px; }
+  .top .brand h1 { font-size: 1.5rem; }
+  .soft-btn {
+    background: var(--pill); color: var(--navy); font-weight: 700; font-size: 1.05rem;
+    padding: 14px 20px; border-radius: 18px; line-height: 1.15;
+  }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 26px 0 34px; }
+  .tile {
+    border-radius: 34px; padding: 26px 8px 22px; text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 14px; user-select: none;
+  }
+  .tile svg { width: 64px; height: 64px; }
+  .tile .name { font-size: 1.45rem; font-weight: 800; line-height: 1; }
+  .tile .count { font-size: 1.15rem; font-weight: 700; margin-top: -10px; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 14px; }
+  .sec-head h2 { margin: 0; font-size: 2rem; font-weight: 800; }
+  .small-note { color: var(--muted); font-weight: 600; margin: 4px 2px 12px; }
+
+  .card { background: var(--white); border-radius: 30px; padding: 20px; margin-bottom: 16px; box-shadow: 0 6px 18px rgba(14,31,91,0.07); }
+  .card-row { display: flex; align-items: center; gap: 12px; }
+  .meta { flex: 1; min-width: 0; }
+  .title { font-size: 1.2rem; font-weight: 800; line-height: 1.25; word-break: break-word; }
+  .date { color: var(--muted); font-weight: 600; margin-top: 6px; font-size: 0.98rem; }
+  .tag { display: inline-block; font-size: 0.78rem; font-weight: 800; padding: 3px 10px; border-radius: 20px; margin-left: 6px; vertical-align: middle; }
+  .tag.new { background: var(--blue); color: #fff; }
+  .tag.sub { background: var(--pill); color: var(--navy); }
+  .round { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; }
+  .round svg { width: 26px; height: 26px; }
+  .round.play { background: var(--blue); }
+  .round.pdf { background: var(--pdf); }
+  .done-btn { width: 100%; margin-top: 16px; background: var(--pill); font-weight: 800; font-size: 1.1rem; padding: 15px; border-radius: 20px; }
+  .fix { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .fix button { background: #eef2fb; font-weight: 700; padding: 10px 14px; border-radius: 14px; font-size: 0.95rem; }
+
+  .empty { background: var(--white); border-radius: 34px; padding: 44px 24px; text-align: center; box-shadow: 0 6px 18px rgba(14,31,91,0.07); }
+  .empty h3 { margin: 0 0 14px; font-size: 2rem; line-height: 1.2; font-weight: 800; }
+  .empty p { margin: 0; color: var(--muted); font-size: 1.25rem; font-weight: 600; }
+
+  .folder-head { display: flex; align-items: center; gap: 14px; margin: 18px 0 22px; }
+  .folder-head svg { width: 52px; height: 52px; }
+  .folder-head h1 { margin: 0; font-size: 2rem; font-weight: 800; }
+  .center { text-align: center; padding: 80px 20px; color: var(--muted); font-weight: 700; font-size: 1.2rem; }
+
+  @media (max-width: 380px) {
+    .tile .name { font-size: 1.2rem; }
+    .key { height: 68px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .key, .soft-btn, .tile { transition: transform .08s ease; }
+    .key:active, .tile:active { transform: scale(0.97); }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCU3pzXOtHMTr107ngNQpWlx3ssivOtqeM",
+  authDomain: "study-player-by-kartik.firebaseapp.com",
+  projectId: "study-player-by-kartik",
+  storageBucket: "study-player-by-kartik.firebasestorage.app",
+  messagingSenderId: "1049669668178",
+  appId: "1:1049669668178:web:7832f064bd507e23dd3e8b"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+const SUBJECTS = ["Maths", "Science", "SST", "Hindi", "English", "Sanskrit"];
+const SHOW_AT_A_TIME = 2;          // Nayi Videos mein ek baar mein kitni videos dikhein
+const REFRESH_COOLDOWN_MS = 30000;
+
+const root = document.getElementById("app");
+let profileId = localStorage.getItem("spk_profileId") || null;
+let profileData = null;
+let allVideos = [];
+
+/* ---------- Icons ---------- */
+const ICON = {
+  logo: '<svg viewBox="0 0 80 80" fill="none"><path d="M26 10l14 12 14-12" stroke="#0e1f5b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="22" width="68" height="50" rx="14" stroke="#0e1f5b" stroke-width="7"/><path d="M33 36v22l20-11z" fill="#0e1f5b"/></svg>',
+  phone: '<svg viewBox="0 0 32 32" fill="none"><rect x="7" y="2" width="18" height="28" rx="4" stroke="#0e1f5b" stroke-width="3"/><circle cx="16" cy="24" r="1.8" fill="#0e1f5b"/></svg>',
+  back: '<svg viewBox="0 0 40 40" fill="none"><path d="M33 8H15L4 20l11 12h18a3 3 0 003-3V11a3 3 0 00-3-3z" stroke="#0e1f5b" stroke-width="3.5" stroke-linejoin="round"/><path d="M19 15l10 10M29 15L19 25" stroke="#0e1f5b" stroke-width="3.5" stroke-linecap="round"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>',
+  Maths: '<svg viewBox="0 0 64 64"><rect x="14" y="4" width="36" height="56" rx="8" fill="#2f6bea"/><rect x="20" y="10" width="24" height="10" rx="3" fill="#fff"/><g fill="#fff"><circle cx="23" cy="29" r="3"/><circle cx="32" cy="29" r="3"/><circle cx="41" cy="29" r="3"/><circle cx="23" cy="38" r="3"/><circle cx="32" cy="38" r="3"/><circle cx="41" cy="38" r="3"/><circle cx="23" cy="47" r="3"/><circle cx="32" cy="47" r="3"/><circle cx="41" cy="47" r="3"/></g></svg>',
+  Science: '<svg viewBox="0 0 64 64"><rect x="18" y="4" width="28" height="5" fill="#0e1f5b"/><path d="M25 9h14v18l17 26a5 5 0 01-4 8H12a5 5 0 01-4-8l17-26z" fill="#2fb353"/><circle cx="14" cy="56" r="4" fill="#1e8a3c"/></svg>',
+  SST: '<svg viewBox="0 0 64 64"><circle cx="32" cy="26" r="22" fill="#3a8fe0"/><path d="M14 20c4-6 10-8 14-6 2 4-2 6-4 9 4 3 2 8-2 9-6-1-9-6-8-12zM38 10c6 1 11 5 14 12-4 1-9-1-11-5-2-2-3-4-3-7z" fill="#3cb55a"/><rect x="29" y="46" width="6" height="8" fill="#0e1f5b"/><rect x="18" y="54" width="28" height="6" rx="3" fill="#0e1f5b"/></svg>',
+  book(a, b) { return '<svg viewBox="0 0 64 64"><rect x="4" y="12" width="28" height="40" rx="2" fill="' + a + '"/><rect x="32" y="12" width="28" height="40" rx="2" fill="' + b + '"/><path d="M26 52v8l5-4 5 4v-8z" fill="' + a + '"/></svg>'; }
+};
+ICON.Hindi = ICON.book("#e5527c", "#f28bab");
+ICON.English = ICON.book("#7b5ceb", "#a08bf2");
+ICON.Sanskrit = ICON.book("#dfa220", "#f0c050");
+const TILE_BG = { Maths: "#dbe6fd", Science: "#d9f5e0", SST: "#fde8c8", Hindi: "#fde0e6", English: "#e9e0fb", Sanskrit: "#fff0c8" };
+
+/* ---------- Helpers ---------- */
+function h(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function svgBox(cls, svg) {
+  const d = h("div", cls);
+  d.innerHTML = svg;
+  return d;
+}
+function telegramLink(msgId) {
+  let ch = (profileData && profileData.channel) || "";
+  ch = ch.replace("https://", "").replace("http://", "");
+  const parts = ch.split("/").filter(Boolean);
+  const username = parts[parts.length - 1] || "";
+  return "https://t.me/" + username + "/" + msgId;
+}
+function openTelegram(msgId) { window.open(telegramLink(msgId), "_blank"); }
+function formatDate(ts) {
+  try {
+    const d = ts && ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) + ", " +
+           d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  } catch (e) { return ""; }
+}
+async function ensureAuth() {
+  if (!auth.currentUser) await signInAnonymously(auth);
+}
+function byMsgAsc(a, b) { return (a.telegramMsgId || 0) - (b.telegramMsgId || 0); }
+
+/* ---------- Code screen ---------- */
+function showCodeScreen(errorMsg) {
+  root.innerHTML = "";
+  const wrap = h("div", "code-wrap");
+
+  const brand = h("div", "brand");
+  brand.appendChild(svgBox("", ICON.logo));
+  const bt = h("div");
+  bt.appendChild(h("h1", "", "Study Player by Kartik"));
+  bt.appendChild(h("p", "", "Study Smart... Grow Smart..."));
+  brand.appendChild(bt);
+  wrap.appendChild(brand);
+
+  let digits = "";
+  const slots = h("div", "slots");
+  const slotEls = [];
+  for (let i = 0; i < 6; i++) { const s = h("div", "slot"); slotEls.push(s); slots.appendChild(s); }
+  wrap.appendChild(slots);
+
+  const hint = h("div", "hint");
+  hint.appendChild(svgBox("", ICON.phone));
+  hint.appendChild(h("span", "", "Phone par dikha code yahan daalo"));
+  wrap.appendChild(hint);
+  wrap.appendChild(h("div", "pill", "0-9 se code enter karo"));
+  const err = h("div", "err", errorMsg || "");
+  wrap.appendChild(err);
+
+  const pad = h("div", "pad");
+  function paint() {
+    slotEls.forEach((s, i) => {
+      s.textContent = digits[i] || "";
+      s.classList.toggle("on", i === digits.length || (digits.length === 6 && i === 5));
+    });
+  }
+  async function press(d) {
+    if (digits.length >= 6) return;
+    digits += d; err.textContent = ""; paint();
+    if (digits.length === 6) await submit();
+  }
+  function back() { digits = digits.slice(0, -1); paint(); }
+  async function submit() {
+    err.textContent = "Check ho raha hai...";
+    try {
+      await ensureAuth();
+      const snap = await getDoc(doc(db, "pairingCodes", digits));
+      if (!snap.exists()) throw new Error("Galat code hai");
+      const data = snap.data();
+      let exp = data.expiresAt;
+      if (exp && exp < 100000000000) exp = exp * 1000;   // seconds -> milliseconds
+      if (exp && Date.now() > exp) throw new Error("Code expire ho chuka hai, naya banao");
+      await setDoc(doc(db, "sessions", auth.currentUser.uid), { profileId: data.profileId, code: digits });
+      localStorage.setItem("spk_profileId", data.profileId);
+      profileId = data.profileId;
+      document.removeEventListener("keydown", onKey);
+      await loadHome();
+    } catch (e) {
+      err.textContent = e.message || "Kuch galat hua";
+      digits = ""; paint();
+    }
+  }
+  function onKey(ev) {
+    if (/^[0-9]$/.test(ev.key)) press(ev.key);
+    else if (ev.key === "Backspace") back();
+  }
+
+  "123456789".split("").forEach(d => {
+    const k = h("button", "key", d); k.onclick = () => press(d); pad.appendChild(k);
+  });
+  const bk = h("button", "key"); bk.innerHTML = ICON.back; bk.setAttribute("aria-label", "Mita do"); bk.onclick = back; pad.appendChild(bk);
+  const zero = h("button", "key", "0"); zero.onclick = () => press("0"); pad.appendChild(zero);
+  wrap.appendChild(pad);
+
+  root.appendChild(wrap);
+  paint();
+  document.addEventListener("keydown", onKey);
+}
+
+function changeCode() {
+  localStorage.removeItem("spk_profileId");
+  profileId = null;
+  showCodeScreen();
+}
+
+/* ---------- Actions ---------- */
+async function markWatched(v) {
+  try {
+    await updateDoc(doc(db, "profiles", profileId, "videos", v.id), { watched: true });
+    v.watched = true;
+    renderHome();
+  } catch (e) { alert("Save nahi hua: " + e.message); }
+}
+async function setFolder(v, subject) {
+  try {
+    await updateDoc(doc(db, "profiles", profileId, "videos", v.id), { folder: subject });
+    v.folder = subject;
+    renderHome();
+  } catch (e) { alert("Save nahi hua: " + e.message); }
+}
+
+/* ---------- Cards ---------- */
+function actionButtons(v) {
+  const box = h("div");
+  box.style.display = "flex"; box.style.gap = "10px"; box.style.flexShrink = "0";
+  if (v.pdfMsgId) {
+    const p = h("button", "round pdf"); p.innerHTML = ICON.pdf;
+    p.setAttribute("aria-label", "PDF kholo"); p.title = "PDF";
+    p.onclick = () => openTelegram(v.pdfMsgId);
+    box.appendChild(p);
+  }
+  const b = h("button", "round play"); b.innerHTML = ICON.play;
+  b.setAttribute("aria-label", "Video kholo"); b.title = "Video";
+  b.onclick = () => openTelegram(v.telegramMsgId);
+  box.appendChild(b);
+  return box;
+}
+
+function newVideoCard(v) {
+  const card = h("div", "card");
+  const row = h("div", "card-row");
+  const meta = h("div", "meta");
+  const title = h("div", "title", v.title || "Video");
+  title.appendChild(h("span", "tag new", "NEW"));
+  title.appendChild(h("span", "tag sub", v.folder || "Unsorted"));
+  meta.appendChild(title);
+  meta.appendChild(h("div", "date", formatDate(v.createdAt)));
+  row.appendChild(meta);
+  row.appendChild(actionButtons(v));
+  card.appendChild(row);
+
+  const done = h("button", "done-btn", "Dekh liya");
+  done.onclick = () => markWatched(v);
+  card.appendChild(done);
+
+  if (!v.folder || v.folder === "Unsorted") {
+    const fix = h("div", "fix");
+    SUBJECTS.forEach(s => {
+      const b = h("button", "", s);
+      b.onclick = () => setFolder(v, s);
+      fix.appendChild(b);
+    });
+    card.appendChild(fix);
+  }
+  return card;
+}
+
+function folderVideoCard(v) {
+  const card = h("div", "card");
+  const row = h("div", "card-row");
+  const meta = h("div", "meta");
+  meta.appendChild(h("div", "title", v.title || "Video"));
+  meta.appendChild(h("div", "date", formatDate(v.createdAt) + (v.watched ? " - dekh liya" : "")));
+  row.appendChild(meta);
+  row.appendChild(actionButtons(v));
+  card.appendChild(row);
+  return card;
+}
+
+/* ---------- Screens ---------- */
+function showFolder(subject) {
+  root.innerHTML = "";
+  const wrap = h("div", "wrap");
+  const back = h("button", "soft-btn", "< Wapas");
+  back.onclick = renderHome;
+  wrap.appendChild(back);
+
+  const head = h("div", "folder-head");
+  head.appendChild(svgBox("", ICON[subject] || ""));
+  head.appendChild(h("h1", "", subject));
+  wrap.appendChild(head);
+
+  const list = allVideos.filter(v => (v.folder || "Unsorted") === subject).sort(byMsgAsc);
+  if (list.length === 0) {
+    const e = h("div", "empty");
+    e.appendChild(h("h3", "", "Abhi koi video nahi hai"));
+    wrap.appendChild(e);
+  }
+  list.forEach(v => wrap.appendChild(folderVideoCard(v)));
+  root.appendChild(wrap);
+}
+
+function renderHome() {
+  root.innerHTML = "";
+  const wrap = h("div", "wrap");
+
+  const top = h("div", "top");
+  const brand = h("div", "brand");
+  brand.appendChild(svgBox("", ICON.logo));
+  brand.appendChild(h("h1", "", "Study Player by Kartik"));
+  top.appendChild(brand);
+  const change = h("button", "soft-btn", "Code badlo");
+  change.onclick = changeCode;
+  top.appendChild(change);
+  wrap.appendChild(top);
+
+  const grid = h("div", "grid");
+  SUBJECTS.forEach(s => {
+    const n = allVideos.filter(v => v.folder === s).length;
+    const tile = h("div", "tile");
+    tile.tabIndex = 0;
+    tile.setAttribute("role", "button");
+    tile.style.background = TILE_BG[s];
+    tile.appendChild(svgBox("", ICON[s]));
+    tile.appendChild(h("div", "name", s));
+    tile.appendChild(h("div", "count", n + " Videos"));
+    tile.onclick = () => showFolder(s);
+    tile.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") showFolder(s); };
+    grid.appendChild(tile);
+  });
+  wrap.appendChild(grid);
+
+  const head = h("div", "sec-head");
+  head.appendChild(h("h2", "", "Nayi Videos"));
+  const refresh = h("button", "soft-btn", "Refresh");
+  refresh.onclick = () => doRefresh(refresh, note);
+  head.appendChild(refresh);
+  wrap.appendChild(head);
+  const note = h("div", "small-note", "");
+  wrap.appendChild(note);
+
+  // Sabse purani unwatched pehle, sirf pehli 2 dikhao
+  const queue = allVideos.filter(v => !v.watched).sort(byMsgAsc);
+  if (queue.length === 0) {
+    const e = h("div", "empty");
+    e.appendChild(h("h3", "", "Abhi koi nayi video nahi hai"));
+    e.appendChild(h("p", "", "Telegram se video import hone ka wait karo"));
+    wrap.appendChild(e);
+  } else {
+    queue.slice(0, SHOW_AT_A_TIME).forEach(v => wrap.appendChild(newVideoCard(v)));
+    if (queue.length > SHOW_AT_A_TIME) {
+      wrap.appendChild(h("div", "small-note", "Aur " + (queue.length - SHOW_AT_A_TIME) + " videos line mein hain"));
+    }
+  }
+  root.appendChild(wrap);
+}
+
+/* ---------- Data ---------- */
+async function fetchData() {
+  await ensureAuth();
+  const profSnap = await getDoc(doc(db, "profiles", profileId));
+  if (!profSnap.exists()) return false;
+  profileData = profSnap.data();
+  const vids = await getDocs(collection(db, "profiles", profileId, "videos"));
+  allVideos = [];
+  vids.forEach(d => allVideos.push(Object.assign({ id: d.id }, d.data())));
+  return true;
+}
+
+async function doRefresh(btn, note) {
+  const last = Number(localStorage.getItem("spk_lastRefresh") || 0);
+  const remain = REFRESH_COOLDOWN_MS - (Date.now() - last);
+  if (remain > 0) { note.textContent = Math.ceil(remain / 1000) + " second ruko, phir refresh karo"; return; }
+  localStorage.setItem("spk_lastRefresh", String(Date.now()));
+  btn.textContent = "Ho raha hai...";
+  try { await fetchData(); } catch (e) { /* purana data hi dikhao */ }
+  renderHome();
+}
+
+async function loadHome() {
+  root.innerHTML = '<div class="center">Load ho raha hai...</div>';
+  const ok = await fetchData();
+  if (!ok) { changeCode(); return; }
+  renderHome();
+}
+
+(async function init() {
+  try { await ensureAuth(); } catch (e) {}
+  if (profileId) {
+    try { await loadHome(); } catch (e) { showCodeScreen("Session expire ho gaya, dobara code daalo"); }
+  } else {
+    showCodeScreen();
+  }
+})();
+</script>
+</body>
+</html>
