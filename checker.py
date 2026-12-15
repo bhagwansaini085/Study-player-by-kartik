@@ -79,6 +79,62 @@ def guess_subject(dt_local):
     return "Unsorted"
 
 
+
+# ---------- Title (caption) se subject pehchanna ----------
+KEYWORDS = {
+    "Maths": [
+        "maths", "mathematics", "गणित", "real number", "polynomial", "linear equation",
+        "pair of linear", "quadratic", "arithmetic progression", "triangle", "coordinate geometry",
+        "trigo", "trigno", "circle", "surface area", "volume", "statistics", "probability",
+        "mensuration", "euclid", "similar triangles",
+    ],
+    "Science": [
+        "science", "विज्ञान", "chemical reaction", "acid", "bases", "metal", "carbon and its",
+        "periodic classification", "life process", "control and coordination", "reproduce",
+        "reproduction", "heredity", "evolution", "reflection", "refraction", "human eye",
+        "colourful world", "electricity", "magnetic effect", "sources of energy",
+        "our environment", "natural resources", "physics", "chemistry", "biology",
+    ],
+    "SST": [
+        "sst", "सामाजिक", "history", "nationalism", "global world", "industrialisation",
+        "print culture", "geography", "resources and development", "forest and wildlife",
+        "water resources", "agriculture", "minerals and energy", "manufacturing industries",
+        "lifelines", "civics", "political science", "power sharing", "federalism",
+        "political parties", "democracy", "economics", "sectors of the indian economy",
+        "money and credit", "globalisation", "consumer rights",
+    ],
+    "Hindi": [
+        "hindi", "हिंदी", "हिन्दी", "vyakaran", "व्याकरण", "kshitij", "क्षितिज",
+        "kritika", "कृतिका", "sparsh", "स्पर्श", "sanchayan", "संचयन", "पत्र लेखन",
+    ],
+    "English": [
+        "english", "grammar", "first flight", "footprints without feet", "letter to god",
+        "tenses", "writing skill", "letter writing", "reported speech", "modals", "determiners",
+    ],
+    "Sanskrit": [
+        "sanskrit", "संस्कृत", "shemushi", "शेमुषी", "shabd roop", "dhatu roop", "श्लोक",
+    ],
+}
+
+
+def subject_from_title(text):
+    """Caption mein se subject dhundho. Pakka na mile to None (phir time wala guess chalega)."""
+    t = (text or "").lower()
+    if not t:
+        return None
+    t = t.replace("social science", "sst")
+    scores = {}
+    for subject, words in KEYWORDS.items():
+        n = sum(1 for w in words if w in t)
+        if n:
+            scores[subject] = n
+    if not scores:
+        return None
+    best = max(scores.values())
+    winners = [k for k, v in scores.items() if v == best]
+    return winners[0] if len(winners) == 1 else None
+
+
 def is_video_message(msg):
     if msg.video:
         return True
@@ -154,10 +210,9 @@ def main():
                 continue
 
             dt_local = msg.date.astimezone(TZ)
-            subject = guess_subject(dt_local)
-            title = (msg.message or "").strip()
-            if not title:
-                title = dt_local.strftime("%d %b, %I:%M %p")
+            caption = (msg.message or "").strip()
+            subject = subject_from_title(caption) or guess_subject(dt_local)
+            title = caption or dt_local.strftime("%d %b, %I:%M %p")
 
             video_doc = {
                 "title": title,
