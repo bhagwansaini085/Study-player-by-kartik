@@ -11,7 +11,7 @@ import firebase_admin
 from firebase_admin import credentials, firestore
 
 # ---------- CONFIG ----------
-PROFILE_ID = "G0GRAy5GsOUSfWZnmMM8"   # Kartik ki profile ID (Firestore)
+PROFILE_ID = "72VR8kRSZHtrLk4vvryl"   # Kartik ki profile ID (Firestore)
 CHANNEL = "AbhayBatchlive"               # t.me/AbhayBatchlive
 TZ = ZoneInfo("Asia/Kolkata")
 MIN_GAP_MIN = 6
@@ -208,6 +208,11 @@ def main():
         migrate_to_new_channel(state)
 
     last_id = state.get("lastMessageId", 0)
+
+    # Safety: agar is profile mein koi video hi nahi hai, to history shuru se padho
+    if last_id and not any(True for _ in videos_col.limit(1).stream()):
+        print("Is profile mein koi video nahi hai, history shuru se padh raha hoon.")
+        last_id = 0
 
     with TelegramClient(StringSession(SESSION), API_ID, API_HASH) as client:
         # Sabse purane message se shuru (starting se), aage badhte hue
