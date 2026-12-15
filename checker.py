@@ -12,11 +12,12 @@ from firebase_admin import credentials, firestore
 
 # ---------- CONFIG ----------
 PROFILE_ID = "G0GRAy5GsOUSfWZnmMM8"   # Kartik ki profile ID (Firestore)
-CHANNEL = "abhayclass102027"           # t.me/abhayclass102027
+CHANNEL = "AbhayBatchlive"               # t.me/AbhayBatchlive
 TZ = ZoneInfo("Asia/Kolkata")
 MIN_GAP_MIN = 6
 MAX_GAP_MIN = 12
 PDF_LOOKBACK = 3   # PDF se pehle ke itne messages tak video dhoondhna
+BATCH_LIMIT = 300  # ek run mein itne messages padho (purani history dheere-dheere aayegi)
 # ----------------------------
 
 API_ID = int(os.environ["TELEGRAM_API_ID"])
@@ -36,11 +37,27 @@ state_ref = (
     .document("checker")
 )
 
+profile_ref = db.collection("profiles").document(PROFILE_ID)
+
 videos_col = (
     db.collection("profiles")
     .document(PROFILE_ID)
     .collection("videos")
 )
+
+
+def migrate_to_new_channel(state):
+    """Channel badla hai: purani videos hatao, counter 0 karo, profile mein naya channel likho."""
+    print(f"Channel badla -> {CHANNEL}. Purani videos hata raha hoon.")
+    deleted = 0
+    for d in videos_col.stream():
+        d.reference.delete()
+        deleted += 1
+    state["lastMessageId"] = 0
+    state["channel"] = CHANNEL
+    set_state(state)
+    profile_ref.set({"channel": CHANNEL}, merge=True)
+    print(f"{deleted} purani video(s) hata di gayi.")
 
 
 def get_state():
@@ -187,10 +204,16 @@ def main():
             print("Not time yet, skipping this run (no Telegram call made).")
             return
 
+    if state.get("channel") != CHANNEL:
+        migrate_to_new_channel(state)
+
     last_id = state.get("lastMessageId", 0)
 
     with TelegramClient(StringSession(SESSION), API_ID, API_HASH) as client:
-        messages = list(client.get_messages(CHANNEL, min_id=last_id, limit=50))
+        # Sabse purane message se shuru (starting se), aage badhte hue
+        messages = list(
+            client.iter_messages(CHANNEL, min_id=last_id, reverse=True, limit=BATCH_LIMIT)
+        )
         messages.sort(key=lambda m: m.id)
 
         new_last_id = last_id
@@ -218,7 +241,7 @@ def main():
                 "title": title,
                 "folder": subject,
                 "telegramMsgId": msg.id,
-                "createdAt": firestore.SERVER_TIMESTAMP,
+                "createdAt": msg.date,
                 "watched": False,
             }
 
@@ -227,7 +250,13 @@ def main():
 
         state["lastMessageId"] = new_last_id
         state["lastCheckedAt"] = now.isoformat()
-        schedule_next_check(state)
+        if len(messages) >= BATCH_LIMIT:
+            # abhi aur purani history baaki hai: agla run turant chalega
+            state["nextCheckAt"] = now.isoformat()
+            set_state(state)
+            print("History baaki hai, agla run turant aage padhega.")
+        else:
+            schedule_next_check(state)
 
         print(
             f"Checked Telegram. Added {added} new video(s), "
