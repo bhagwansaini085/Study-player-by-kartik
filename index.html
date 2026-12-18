@@ -138,6 +138,7 @@ let profileId = localStorage.getItem("spk_profileId") || null;
 let profileData = null;
 let allVideos = [];
 let lastStatus = "";
+let currentFolder = null;
 
 /* ---------- Icons ---------- */
 const ICON = {
@@ -154,7 +155,8 @@ const ICON = {
 ICON.Hindi = ICON.book("#e5527c", "#f28bab");
 ICON.English = ICON.book("#7b5ceb", "#a08bf2");
 ICON.Sanskrit = ICON.book("#dfa220", "#f0c050");
-const TILE_BG = { Maths: "#dbe6fd", Science: "#d9f5e0", SST: "#fde8c8", Hindi: "#fde0e6", English: "#e9e0fb", Sanskrit: "#fff0c8" };
+ICON.Unsorted = '<svg viewBox="0 0 64 64"><path d="M6 16a6 6 0 016-6h14l6 8h20a6 6 0 016 6v28a6 6 0 01-6 6H12a6 6 0 01-6-6z" fill="#8a94b8"/><text x="32" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#fff" font-family="sans-serif">?</text></svg>';
+const TILE_BG = { Unsorted: "#e3e6f0", Maths: "#dbe6fd", Science: "#d9f5e0", SST: "#fde8c8", Hindi: "#fde0e6", English: "#e9e0fb", Sanskrit: "#fff0c8" };
 
 /* ---------- Helpers ---------- */
 function h(tag, cls, text) {
@@ -283,7 +285,7 @@ async function setFolder(v, subject) {
   try {
     await updateDoc(doc(db, "profiles", profileId, "videos", v.id), { folder: subject });
     v.folder = subject;
-    renderHome();
+    if (currentFolder === "Unsorted") showFolder("Unsorted"); else renderHome();
   } catch (e) { alert("Save nahi hua: " + e.message); }
 }
 
@@ -342,11 +344,21 @@ function folderVideoCard(v) {
   row.appendChild(meta);
   row.appendChild(actionButtons(v));
   card.appendChild(row);
+  if (!SUBJECTS.includes(v.folder)) {
+    const fix = h("div", "fix");
+    SUBJECTS.forEach(s => {
+      const b = h("button", "", s);
+      b.onclick = () => setFolder(v, s);
+      fix.appendChild(b);
+    });
+    card.appendChild(fix);
+  }
   return card;
 }
 
 /* ---------- Screens ---------- */
 function showFolder(subject) {
+  currentFolder = subject;
   root.innerHTML = "";
   const wrap = h("div", "wrap");
   const back = h("button", "soft-btn", "< Wapas");
@@ -358,7 +370,7 @@ function showFolder(subject) {
   head.appendChild(h("h1", "", subject));
   wrap.appendChild(head);
 
-  const list = allVideos.filter(v => (v.folder || "Unsorted") === subject).sort(byMsgAsc);
+  const list = allVideos.filter(v => subject === "Unsorted" ? !SUBJECTS.includes(v.folder) : v.folder === subject).sort(byMsgAsc);
   if (list.length === 0) {
     const e = h("div", "empty");
     e.appendChild(h("h3", "", "Abhi koi video nahi hai"));
@@ -369,6 +381,7 @@ function showFolder(subject) {
 }
 
 function renderHome() {
+  currentFolder = null;
   root.innerHTML = "";
   const wrap = h("div", "wrap");
 
@@ -383,8 +396,8 @@ function renderHome() {
   wrap.appendChild(top);
 
   const grid = h("div", "grid");
-  SUBJECTS.forEach(s => {
-    const n = allVideos.filter(v => v.folder === s).length;
+  [...SUBJECTS, "Unsorted"].forEach(s => {
+    const n = allVideos.filter(v => s === "Unsorted" ? !SUBJECTS.includes(v.folder) : v.folder === s).length;
     const tile = h("div", "tile");
     tile.tabIndex = 0;
     tile.setAttribute("role", "button");
