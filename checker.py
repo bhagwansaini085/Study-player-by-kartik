@@ -197,6 +197,17 @@ def main():
     state = get_state()
     now = datetime.now(TZ)
 
+    # Ek baar: sab videos ko "nahi dekhi" (watched=False) kar do
+    if not state.get("watchedResetDone"):
+        n = 0
+        for d in videos_col.stream():
+            if (d.to_dict() or {}).get("watched"):
+                d.reference.update({"watched": False})
+                n += 1
+        state["watchedResetDone"] = True
+        set_state(state)
+        print(f"{n} video(s) ko dobara 'nahi dekhi' kar diya.")
+
     next_check_at_str = state.get("nextCheckAt")
     if next_check_at_str:
         next_check_at = datetime.fromisoformat(next_check_at_str)
